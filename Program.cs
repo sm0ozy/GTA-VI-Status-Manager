@@ -128,12 +128,16 @@ public sealed class MainForm : Form
     private async Task SendActivityAsync()
     {
         if (ipc is null || startedAt is null) return;
-        var activity = new
-        {
-            details = string.IsNullOrWhiteSpace(details.Text) ? "Играет в Grand Theft Auto VI" : details.Text.Trim(),
-            state = string.IsNullOrWhiteSpace(state.Text) ? "На PlayStation 5" : state.Text.Trim(),
-            timestamps = new { start = startedAt.Value.ToUnixTimeMilliseconds() },
-            assets = new { large_image = AssetKey, large_text = "Grand Theft Auto VI" }
+        var activity = new System.Collections.Generic.Dictionary<string, object?>();
+
+if (!string.IsNullOrWhiteSpace(details.Text))
+    activity["details"] = details.Text.Trim();
+
+if (!string.IsNullOrWhiteSpace(state.Text))
+    activity["state"] = state.Text.Trim();
+
+activity["timestamps"] = new { start = startedAt.Value.ToUnixTimeMilliseconds() };
+activity["assets"] = new { large_image = AssetKey, large_text = "Grand Theft Auto VI" };
         };
         await ipc.SetActivityAsync(activity);
     }

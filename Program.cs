@@ -36,7 +36,8 @@ public sealed class MainForm : Form
     private DiscordIpc? ipc;
     private DateTimeOffset? startedAt;
     private bool active;
-
+    private bool allowClose;
+    
     public MainForm()
     {
         Text = "GTA VI Status Manager";
@@ -50,10 +51,21 @@ public sealed class MainForm : Form
         autostart.Checked = IsAutostartEnabled();
         autostart.CheckedChanged += (_, _) => SetAutostart(autostart.Checked);
         startButton.Click += async (_, _) => await StartPresenceAsync();
-        stopButton.Click += (_, _) => StopPresence();
-        timer.Tick += (_, _) => UpdateTimer();
-        timer.Start();
-        FormClosing += (_, _) => StopPresence();
+stopButton.Click += async (_, _) => await StopPresenceAsync();
+timer.Tick += (_, _) => UpdateTimer();
+timer.Start();
+
+FormClosing += async (_, e) =>
+{
+    if (allowClose) return;
+
+    e.Cancel = true;
+    allowClose = true;
+
+    await StopPresenceAsync();
+
+    Close();
+};
     }
 
     private void BuildUi()
@@ -150,20 +162,33 @@ activity["assets"] = new
 await ipc.SetActivityAsync(activity);
     }
 
-    private void StopPresence()
+    private async Task StopPresenceAsync()
+{
+    stopButton.Enabled = false;
+
+    try
     {
-        try
+        if (ipc is not null)
         {
-            if (ipc is not null) ipc.ClearActivityAsync().GetAwaiter().GetResult();
+            try
+            {
+                await ipc.ClearActivityAsync().WaitAsync(
+                    TimeSpan.FromSeconds(3));
+            }
+            catch { }
         }
-        catch { }
+    }
+    finally
+    {
         ipc?.Dispose();
         ipc = null;
         active = false;
         startedAt = null;
         elapsed.Text = "00:00:00";
         status.Text = "Статус выключен";
+        stopButton.Enabled = true;
     }
+}
 
     private void UpdateTimer()
     {

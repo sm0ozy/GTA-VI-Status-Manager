@@ -136,10 +136,18 @@ if (!string.IsNullOrWhiteSpace(details.Text))
 if (!string.IsNullOrWhiteSpace(state.Text))
     activity["state"] = state.Text.Trim();
 
-activity["timestamps"] = new { start = startedAt.Value.ToUnixTimeMilliseconds() };
-activity["assets"] = new { large_image = AssetKey, large_text = "Grand Theft Auto VI" };
-        };
-        await ipc.SetActivityAsync(activity);
+activity["timestamps"] = new
+{
+    start = startedAt.Value.ToUnixTimeMilliseconds()
+};
+
+activity["assets"] = new
+{
+    large_image = AssetKey,
+    large_text = "Grand Theft Auto VI"
+};
+
+await ipc.SetActivityAsync(activity);
     }
 
     private void StopPresence()
